@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Ana Sayfa - ChainFluence{% endblock %}
+
+{% block content %}
+<div class="hero-section fade-in-up">
+    <div class="row">
+        <div class="col-lg-10 mx-auto text-center">
+            <h1 class="display-4 mb-4">
+                <i class="bi bi-megaphone"></i> ChainFluence
+            </h1>
+            <p class="lead mb-5">
+                Reklamverenler, işverenler ve influencerların buluştuğu modern platform. 
+                Reklam teklifleri oluşturun, başvurular yapın ve işbirliği fırsatları yakalayın.
+            </p>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center mt-4">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-md-2 px-4">
+                    <i class="bi bi-person-plus"></i> Hemen Kayıt Ol
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-lg px-4">
+                    <i class="bi bi-box-arrow-in-right"></i> Giriş Yap
+                </a>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <h5 class="mb-2"><i class="bi bi-check-circle"></i> Hoş geldiniz, {{ current_user.username }}!</h5>
+                <p class="mb-0">Panelinize yönlendiriliyorsunuz...</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 feature-card">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-briefcase display-4 mb-3 text-primary"></i>
+                <h5 class="card-title mb-3">Reklamverenler & İşverenler İçin</h5>
+                <p class="card-text text-muted">
+                    Reklam teklifleri oluşturun, influencer başvurularını inceleyin ve 
+                    işbirliği fırsatları yakalayın.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 feature-card">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-star display-4 mb-3 text-warning"></i>
+                <h5 class="card-title mb-3">Influencerlar İçin</h5>
+                <p class="card-text text-muted">
+                    Size uygun reklam tekliflerini keşfedin, başvurular yapın ve 
+                    yeni işbirliği fırsatları bulun.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 feature-card">
+            <div class="card-body text-center p-4">
+                <i class="bi bi-shield-check display-4 mb-3 text-success"></i>
+                <h5 class="card-title mb-3">Güvenli Platform</h5>
+                <p class="card-text text-muted">
+                    Tüm anlaşmalar admin onayından geçer. Güvenli ve şeffaf bir 
+                    işbirliği ortamı.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

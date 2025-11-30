@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Influencer Paneli{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/freighter-auth.js') }}"></script>
+<h2 class="mb-4 fw-bold fade-in-up"><i class="bi bi-star-fill"></i> Influencer Paneli</h2>
+
+<!-- Tab Navigation -->
+<ul class="nav nav-tabs mb-4 fade-in-up" id="influencerTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="offers-tab" data-bs-toggle="tab" data-bs-target="#offers" type="button" role="tab">
+            <i class="bi bi-list-ul"></i> Teklifler
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="applications-tab" data-bs-toggle="tab" data-bs-target="#applications" type="button" role="tab">
+            <i class="bi bi-file-earmark-check"></i> Başvurularım
+        </button>
+    </li>
+</ul>
+
+<!-- Tab Content -->
+<div class="tab-content" id="influencerTabContent">
+    <!-- Teklifler Tab -->
+    <div class="tab-pane fade show active" id="offers" role="tabpanel">
+        <div class="card fade-in-up">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> Başvurulabilecek Teklifler</h5>
+            </div>
+            <div class="card-body">
+                {% if offers_with_status %}
+                <div class="row">
+                    {% for item in offers_with_status %}
+                    {% set offer = item.offer %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100 {% if item.is_closed %}border-danger{% elif item.user_application %}border-warning{% endif %}">
+                            <div class="card-header {% if item.is_closed %}bg-danger text-white{% elif item.user_application %}bg-warning text-dark{% else %}bg-primary text-white{% endif %}">
+                                <h6 class="mb-0">
+                                    {{ offer.title }}
+                                    {% if item.is_closed %}
+                                        <span class="badge bg-light text-dark float-end">Başvurular Kapatıldı</span>
+                                    {% elif item.user_application %}
+                                        <span class="badge bg-success text-white float-end">Başvuruldu</span>
+                                    {% endif %}
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">{{ offer.description[:100] }}{% if offer.description|length > 100 %}...{% endif %}</p>
+                                <p class="mb-2"><strong>Ödül:</strong> <span class="text-success">
+                                    {% if offer.reward >= 1000 %}
+                                        {{ (offer.reward / 1000)|int }} bin TL
+                                    {% else %}
+                                        {{ offer.reward|int }} TL
+                                    {% endif %}
+                                </span></p>
+                                <div class="mb-2">
+                                    {% if offer.required_likes > 0 %}
+                                        <span class="badge bg-danger text-white">
+                                            <i class="bi bi-heart-fill"></i> 
+                                            {% if offer.required_likes >= 1000 %}
+                                                {{ (offer.required_likes / 1000)|int }} bin
+                                            {% else %}
+                                                {{ offer.required_likes }}
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                    {% if offer.required_views > 0 %}
+                                        <span class="badge bg-info text-white">
+                                            <i class="bi bi-eye-fill"></i> 
+                                            {% if offer.required_views >= 1000 %}
+                                                {{ (offer.required_views / 1000)|int }} bin
+                                            {% else %}
+                                                {{ offer.required_views }}
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                    {% if offer.required_comments > 0 %}
+                                        <span class="badge bg-success text-white">
+                                            <i class="bi bi-chat-fill"></i> 
+                                            {% if offer.required_comments >= 1000 %}
+                                                {{ (offer.required_comments / 1000)|int }} bin
+                                            {% else %}
+                                                {{ offer.required_comments }}
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                    {% if offer.required_shares > 0 %}
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-arrow-repeat"></i> 
+                                            {% if offer.required_shares >= 1000 %}
+                                                {{ (offer.required_shares / 1000)|int }} bin
+                                            {% else %}
+                                                {{ offer.required_shares }}
+                                            {% endif %}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                                <a href="{{ url_for('influencer_offer_detail', offer_id=offer.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-eye"></i> Detayları Gör
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <p class="mb-0">Şu anda aktif reklam teklifi bulunmamaktadır.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Başvurularım Tab -->
+    <div class="tab-pane fade" id="applications" role="tabpanel">
+        <div class="card fade-in-up">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-file-earmark-check"></i> Başvurularım</h5>
+            </div>
+            <div class="card-body">
+                <!-- Applications Table -->
+                <div id="applications-container">
+                    {% if my_applications %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Teklif Başlığı</th>
+                                    <th>Ödül</th>
+                                    <th>Durum</th>
+                                    <th>Başvuru Tarihi</th>
+                                    <th>İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for application in my_applications %}
+                                <tr>
+                                    <td><strong>{{ application.ad_offer.title }}</strong></td>
+                                    <td>
+                                        {% if application.ad_offer.reward >= 1000 %}
+                                            {{ (application.ad_offer.reward / 1000)|int }} bin TL
+                                        {% else %}
+                                            {{ application.ad_offer.reward|int }} TL
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% set status_lower = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                                        {% if status_lower == 'pending' %}
+                                            <span class="badge bg-warning text-dark">Onay Bekleniyor</span>
+                                        {% elif 'approved_by_advertiser' in status_lower or 'approved_by_advertis' in status_lower %}
+                                            <span class="badge bg-info text-white">Reklamveren Onayladı</span>
+                                        {% elif 'approved_by_admin' in status_lower %}
+                                            <span class="badge bg-success text-white">Onaylandı</span>
+                                        {% elif 'rejected_by_advertiser' in status_lower or 'rejected_by_advertis' in status_lower %}
+                                            <span class="badge bg-danger text-white">Reklamveren Reddetti</span>
+                                        {% elif 'rejected_by_admin' in status_lower %}
+                                            <span class="badge bg-danger text-white">Admin Reddetti</span>
+                                        {% elif status_lower == 'completed' %}
+                                            <span class="badge bg-success text-white">Tamamlandı</span>
+                                        {% elif 'cancelled_by_admin' in status_lower %}
+                                            <span class="badge bg-danger text-white">Admin Tarafından İptal Edildi</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary text-white">Bilinmeyen Durum: {{ application.status }}</span>
+                                        {% endif %}
+                                        {% if application.agreement and application.agreement.completed_by_influencer and application.status|lower != 'completed' %}
+                                            <span class="badge bg-success text-white ms-1">Tamamlandı</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ application.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('influencer_offer_detail', offer_id=application.ad_offer.id) }}" class="btn btn-sm btn-info">
+                                            <i class="bi bi-eye"></i> Detay
+                                        </a>
+                                        {% set status_lower_check = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                                        {% if ('approved_by_advertiser' in status_lower_check or 'approved_by_advertis' in status_lower_check) and application.agreement and not application.agreement.completed_by_influencer %}
+                                            <button type="button" class="btn btn-sm btn-success" data-popup-open="completeModal{{ application.id }}">
+                                                <i class="bi bi-check2"></i> Görevi Teslim Et
+                                            </button>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <p class="mb-0">Henüz hiçbir teklife başvuru yapmadınız.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Görevi Teslim Et Popup'ları -->
+{% for application in my_applications %}
+{% set status_lower_check = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+{% if ('approved_by_advertiser' in status_lower_check or 'approved_by_advertis' in status_lower_check) and application.agreement and not application.agreement.completed_by_influencer %}
+<div class="custom-popup" id="completeModal{{ application.id }}">
+    <div class="custom-popup-overlay"></div>
+    <div class="custom-popup-content">
+        <div class="custom-popup-header">
+            <h5><i class="bi bi-check-circle"></i> Görevi Teslim Et</h5>
+            <button type="button" class="custom-popup-close" data-popup-close="completeModal{{ application.id }}">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('complete_work', application_id=application.id) }}" class="complete-work-form" data-campaign-id="{{ application.ad_offer.blockchain_campaign_id or application.ad_offer.id }}">
+            <div class="custom-popup-body">
+                <div class="mb-3">
+                    <label for="completion_proof{{ application.id }}" class="form-label">
+                        <strong>Kanıt veya Açıklama</strong>
+                        <small class="text-muted d-block">İşi tamamladığınıza dair kanıt, link, ekran görüntüsü veya açıklama ekleyin. Admin bu bilgiyi kontrol edecektir.</small>
+                    </label>
+                    <textarea class="form-control" name="completion_proof" id="completion_proof{{ application.id }}" rows="5" placeholder="Örn: Instagram post linki, YouTube video linki, ekran görüntüsü linki, veya yaptığınız iş hakkında detaylı açıklama..."></textarea>
+                </div>
+                <div class="alert alert-info mb-0">
+                    <i class="bi bi-info-circle"></i> <small>Bu bilgi admin tarafından kontrol edilecek ve karar vermesinde kullanılacaktır.</small>
+                </div>
+            </div>
+            <div class="custom-popup-footer">
+                <button type="button" class="btn btn-secondary" data-popup-close="completeModal{{ application.id }}">İptal</button>
+                <button type="submit" class="btn btn-success">Görevi Teslim Et</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<script>
+    const { connectWallet, callContract, ScVal } = window.FreighterAuth;
+    let userAddress = null;
+    
+    // Sayfa yüklendiğinde wallet'ı kontrol et
+    async function checkWallet() {
+        const res = await connectWallet();
+        if (res.success) {
+            userAddress = res.publicKey;
+            console.log('Wallet bağlı:', userAddress);
+        } else {
+            console.warn('Wallet bağlanamadı');
+        }
+    }
+    
+    checkWallet();
+    
+    // Tüm complete work formlarını yakala
+    document.querySelectorAll('.complete-work-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!userAddress) {
+                alert('Lütfen önce Freighter wallet\'ınızı bağlayın!');
+                window.open('https://www.freighter.app/', '_blank');
+                return;
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> İşleniyor...';
+            
+            const campaignId = this.dataset.campaignId;
+            
+            try {
+                // İşi teslim et (blockchain)
+                const args = [ScVal.u64(campaignId)];
+                
+                const result = await callContract("submit_work", args, userAddress);
+                console.log("İş teslim blockchain hash:", result.hash);
+                
+                // Başarılı olursa formu normal şekilde submit et
+                submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı!';
+                this.submit();
+                
+            } catch (error) {
+                console.error('Blockchain hatası:', error);
+                const confirmMsg = 'Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?';
+                if (confirm(confirmMsg)) {
+                    this.submit();
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

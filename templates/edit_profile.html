@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Profil Düzenle{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card fade-in-up">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-pencil-square"></i> Profil Düzenle</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.bio.label(class="form-label") }}
+                        {{ form.bio(class="form-control", rows="5") }}
+                        {% if form.bio.errors %}
+                            <div class="text-danger small">{{ form.bio.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.instagram_link.label(class="form-label") }}
+                        {{ form.instagram_link(class="form-control", placeholder="https://instagram.com/...") }}
+                        {% if form.instagram_link.errors %}
+                            <div class="text-danger small">{{ form.instagram_link.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.youtube_link.label(class="form-label") }}
+                        {{ form.youtube_link(class="form-control", placeholder="https://youtube.com/...") }}
+                        {% if form.youtube_link.errors %}
+                            <div class="text-danger small">{{ form.youtube_link.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.tiktok_link.label(class="form-label") }}
+                        {{ form.tiktok_link(class="form-control", placeholder="https://tiktok.com/...") }}
+                        {% if form.tiktok_link.errors %}
+                            <div class="text-danger small">{{ form.tiktok_link.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.twitter_link.label(class="form-label") }}
+                        {{ form.twitter_link(class="form-control", placeholder="https://twitter.com/...") }}
+                        {% if form.twitter_link.errors %}
+                            <div class="text-danger small">{{ form.twitter_link.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.other_social_media.label(class="form-label") }}
+                        {{ form.other_social_media(class="form-control", rows="3", placeholder="Diğer sosyal medya linklerinizi buraya yazabilirsiniz...") }}
+                        {% if form.other_social_media.errors %}
+                            <div class="text-danger small">{{ form.other_social_media.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('view_profile', user_id=current_user.id) }}" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

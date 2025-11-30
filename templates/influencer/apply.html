@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Başvuru Yap - {{ ad_offer.title }}{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/freighter-auth.js') }}"></script>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Teklif Bilgileri</h5>
+            </div>
+            <div class="card-body">
+                <h4>{{ ad_offer.title }}</h4>
+                <p>{{ ad_offer.description }}</p>
+                <p><strong>Ödül:</strong> <span class="text-success fs-5">{{ ad_offer.reward }} TL</span></p>
+            </div>
+        </div>
+        
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0"><i class="bi bi-check-circle"></i> Başvuru Formu</h4>
+            </div>
+            <div class="card-body">
+                <div id="wallet-status" class="alert alert-info mb-3">
+                    <i class="bi bi-wallet2"></i> <span id="wallet-text">Wallet bağlantısı kontrol ediliyor...</span>
+                </div>
+                <form method="POST" id="applyForm">
+                    {{ form.hidden_tag() }}
+                    <input type="hidden" name="stellar_address" id="stellar_address" value="">
+                    <div class="mb-3">
+                        {{ form.message.label(class="form-label") }}
+                        {{ form.message(class="form-control", rows="5", placeholder="Mesajınızı buraya yazabilirsiniz (opsiyonel)...") }}
+                        {% if form.message.errors %}
+                            <div class="text-danger small">{{ form.message.errors[0] }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Bu teklife ilgili olduğunuzu belirten bir mesaj yazabilirsiniz.</small>
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('influencer_offer_detail', offer_id=ad_offer.id) }}" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success" id="submitBtn">
+                            <i class="bi bi-check-circle"></i> Başvuruyu Gönder
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { connectWallet, callContract, ScVal } = window.FreighterAuth;
+    let userAddress = null;
+    const CAMPAIGN_ID = "{{ ad_offer.blockchain_campaign_id or ad_offer.id }}";
+    
+    // Sayfa yüklendiğinde wallet'ı kontrol et
+    async function checkWallet() {
+        const res = await connectWallet();
+        if (res.success) {
+            userAddress = res.publicKey;
+            document.getElementById('wallet-text').innerHTML = 'Wallet bağlı: <strong>' + userAddress.substring(0, 8) + '...</strong>';
+            document.getElementById('wallet-status').className = 'alert alert-success mb-3';
+        } else {
+            document.getElementById('wallet-text').innerHTML = 'Wallet bağlanamadı. Lütfen Freighter uzantısını yükleyin ve wallet\'ınızı bağlayın.';
+            document.getElementById('wallet-status').className = 'alert alert-danger mb-3';
+        }
+    }
+    
+    checkWallet();
+    
+    // Form submit olduğunda blockchain işlemini yap
+    document.getElementById('applyForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!userAddress) {
+            alert('Lütfen önce wallet\'ınızı bağlayın!');
+            return;
+        }
+        
+        const submitBtn = document.getElementById('submitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Blockchain\'e yazılıyor...';
+        
+        try {
+            // Campaign'e başvur (blockchain)
+            const args = [
+                ScVal.u64(CAMPAIGN_ID),
+                ScVal.Address(userAddress)
+            ];
+            
+            const result = await callContract("apply_campaign", args, userAddress);
+            console.log("Başvuru blockchain hash:", result.hash);
+            
+            // Wallet adresini forma ekle
+            document.getElementById('stellar_address').value = userAddress;
+            
+            // Başarılı olursa formu normal şekilde submit et
+            submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı! Kaydediliyor...';
+            this.submit();
+            
+        } catch (error) {
+            console.error('Blockchain hatası:', error);
+            alert('Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?');
+            // Kullanıcı devam etmek isterse formu submit et
+            if (confirm('Blockchain olmadan kaydetmek ister misiniz?')) {
+                this.submit();
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+    });
+</script>
+{% endblock %}
+

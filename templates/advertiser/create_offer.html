@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni Reklam Teklifi Oluştur{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/freighter-auth.js') }}"></script>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card fade-in-up">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0"><i class="bi bi-plus-circle-fill"></i> Yeni Reklam Teklifi Oluştur</h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="wallet-status" class="alert alert-info mb-3">
+                    <i class="bi bi-wallet2"></i> <span id="wallet-text">Wallet bağlantısı kontrol ediliyor...</span>
+                </div>
+                <form method="POST" id="createOfferForm">
+                    {{ form.hidden_tag() }}
+                    <input type="hidden" name="blockchain_campaign_id" id="blockchain_campaign_id" value="">
+                    <div class="mb-3">
+                        {{ form.title.label(class="form-label") }}
+                        {{ form.title(class="form-control") }}
+                        {% if form.title.errors %}
+                            <div class="text-danger small">{{ form.title.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control", rows="5") }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small">{{ form.description.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.reward.label(class="form-label") }}
+                        <div class="input-group">
+                            {{ form.reward(class="form-control") }}
+                            <span class="input-group-text">TL</span>
+                        </div>
+                        {% if form.reward.errors %}
+                            <div class="text-danger small">{{ form.reward.errors[0] }}</div>
+                        {% endif %}
+                    </div>
+                    <hr>
+                    <h5>İstenen Metrikler</h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.required_likes.label(class="form-label") }}
+                            {{ form.required_likes(class="form-control") }}
+                            {% if form.required_likes.errors %}
+                                <div class="text-danger small">{{ form.required_likes.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.required_views.label(class="form-label") }}
+                            {{ form.required_views(class="form-control") }}
+                            {% if form.required_views.errors %}
+                                <div class="text-danger small">{{ form.required_views.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.required_comments.label(class="form-label") }}
+                            {{ form.required_comments(class="form-control") }}
+                            {% if form.required_comments.errors %}
+                                <div class="text-danger small">{{ form.required_comments.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.required_shares.label(class="form-label") }}
+                            {{ form.required_shares(class="form-control") }}
+                            {% if form.required_shares.errors %}
+                                <div class="text-danger small">{{ form.required_shares.errors[0] }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('advertiser_dashboard') }}" class="btn btn-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="bi bi-check"></i> Teklifi Oluştur
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { connectWallet, callContract, ScVal } = window.FreighterAuth;
+    let userAddress = null;
+    const TOKEN_ADDRESS = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+    
+    // Sayfa yüklendiğinde wallet'ı kontrol et
+    async function checkWallet() {
+        const res = await connectWallet();
+        if (res.success) {
+            userAddress = res.publicKey;
+            document.getElementById('wallet-text').innerHTML = 'Wallet bağlı: <strong>' + userAddress.substring(0, 8) + '...</strong>';
+            document.getElementById('wallet-status').className = 'alert alert-success mb-3';
+        } else {
+            document.getElementById('wallet-text').innerHTML = 'Wallet bağlanamadı. Lütfen Freighter uzantısını yükleyin ve wallet\'ınızı bağlayın.';
+            document.getElementById('wallet-status').className = 'alert alert-danger mb-3';
+        }
+    }
+    
+    checkWallet();
+    
+    // Form submit olduğunda blockchain işlemini yap
+    document.getElementById('createOfferForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!userAddress) {
+            alert('Lütfen önce wallet\'ınızı bağlayın!');
+            return;
+        }
+        
+        const submitBtn = document.getElementById('submitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Blockchain\'e yazılıyor...';
+        
+        try {
+            // Form verilerini al
+            const reward = document.querySelector('[name="reward"]').value;
+            const title = document.querySelector('[name="title"]').value;
+            const description = document.querySelector('[name="description"]').value;
+            
+            // Campaign oluştur (blockchain)
+            const args = [
+                ScVal.Address(userAddress),
+                ScVal.Address(TOKEN_ADDRESS),
+                ScVal.TokenAmount(reward),
+                ScVal.String(title + ': ' + description),
+                ScVal.u64(0) // sonsuz süre
+            ];
+            
+            const result = await callContract("create_campaign", args, userAddress);
+            const campaignId = result.returnValue;
+            console.log("Blockchain Campaign ID:", campaignId);
+            
+            // Campaign ID'yi forma ekle
+            document.getElementById('blockchain_campaign_id').value = campaignId;
+            
+            // Başarılı olursa formu normal şekilde submit et
+            submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı! Kaydediliyor...';
+            this.submit();
+            
+        } catch (error) {
+            console.error('Blockchain hatası:', error);
+            alert('Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?');
+            // Kullanıcı devam etmek isterse formu submit et
+            if (confirm('Blockchain olmadan kaydetmek ister misiniz?')) {
+                this.submit();
+            } else {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+    });
+</script>
+{% endblock %}
+

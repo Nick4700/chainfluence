@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ad_offer.title }} - Teklif Detayı{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/freighter-auth.js') }}"></script>
+
+<!-- Modern Offer Header -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="modern-offer-card fade-in-up mb-4">
+            <div class="modern-offer-header">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+                    <div>
+                        <h2 class="mb-2 text-white">
+                            <i class="bi bi-megaphone-fill me-2"></i>{{ ad_offer.title }}
+                        </h2>
+                        <div class="d-flex gap-2 align-items-center">
+                            {% if ad_offer.status == 'active' %}
+                                <span class="modern-badge modern-badge-success">
+                                    <i class="bi bi-check-circle-fill me-1"></i>Aktif
+                                </span>
+                            {% elif ad_offer.status == 'closed' %}
+                                <span class="modern-badge modern-badge-secondary">
+                                    <i class="bi bi-x-circle-fill me-1"></i>Kapalı
+                                </span>
+                            {% else %}
+                                <span class="modern-badge modern-badge-primary">
+                                    <i class="bi bi-flag-fill me-1"></i>Tamamlandı
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="modern-stats-badge">
+                        <div class="modern-stats-number">{{ applications|length }}</div>
+                        <div class="modern-stats-label">Toplam Başvuru</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modern-offer-body">
+                <!-- Description Section -->
+                <div class="modern-section mb-4">
+                    <div class="modern-section-label">
+                        <i class="bi bi-text-left me-2"></i>Açıklama
+                    </div>
+                    <p class="modern-section-content">{{ ad_offer.description }}</p>
+                </div>
+
+                <!-- Reward Section -->
+                <div class="modern-reward-section">
+                    <div class="modern-reward-card">
+                        <div class="modern-reward-icon">
+                            <i class="bi bi-currency-dollar"></i>
+                        </div>
+                        <div class="modern-reward-content">
+                            <div class="modern-reward-label">Kampanya Ödülü</div>
+                            <div class="modern-reward-amount">
+                                {% if ad_offer.reward >= 1000 %}
+                                    {{ (ad_offer.reward / 1000)|int }} bin TL
+                                {% else %}
+                                    {{ ad_offer.reward }} TL
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Metrics Section -->
+                <div class="modern-section">
+                    <div class="modern-section-label">
+                        <i class="bi bi-bar-chart-fill me-2"></i>Hedef Metrikler
+                    </div>
+                    <div class="modern-metrics-grid">
+                        {% if ad_offer.required_likes > 0 %}
+                            <div class="modern-metric-card metric-likes">
+                                <div class="metric-icon">
+                                    <i class="bi bi-heart-fill"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <div class="metric-value">
+                                        {% if ad_offer.required_likes >= 1000 %}
+                                            {{ (ad_offer.required_likes / 1000)|int }} bin
+                                        {% else %}
+                                            {{ ad_offer.required_likes }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="metric-label"><i class="bi bi-heart-fill me-1"></i>Beğeni</div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if ad_offer.required_views > 0 %}
+                            <div class="modern-metric-card metric-views">
+                                <div class="metric-icon">
+                                    <i class="bi bi-eye-fill"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <div class="metric-value">
+                                        {% if ad_offer.required_views >= 1000 %}
+                                            {{ (ad_offer.required_views / 1000)|int }} bin
+                                        {% else %}
+                                            {{ ad_offer.required_views }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="metric-label"><i class="bi bi-eye-fill me-1"></i>Görüntülenme</div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if ad_offer.required_comments > 0 %}
+                            <div class="modern-metric-card metric-comments">
+                                <div class="metric-icon">
+                                    <i class="bi bi-chat-fill"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <div class="metric-value">
+                                        {% if ad_offer.required_comments >= 1000 %}
+                                            {{ (ad_offer.required_comments / 1000)|int }} bin
+                                        {% else %}
+                                            {{ ad_offer.required_comments }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="metric-label"><i class="bi bi-chat-fill me-1"></i>Yorum</div>
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if ad_offer.required_shares > 0 %}
+                            <div class="modern-metric-card metric-shares">
+                                <div class="metric-icon">
+                                    <i class="bi bi-arrow-repeat"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <div class="metric-value">
+                                        {% if ad_offer.required_shares >= 1000 %}
+                                            {{ (ad_offer.required_shares / 1000)|int }} bin
+                                        {% else %}
+                                            {{ ad_offer.required_shares }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="metric-label"><i class="bi bi-arrow-repeat me-1"></i>Paylaşım</div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modern Applications Section -->
+<div class="modern-applications-card fade-in-up">
+    <div class="modern-applications-header">
+        <h4 class="mb-0">
+            <i class="bi bi-people-fill me-2"></i>Başvurular
+        </h4>
+    </div>
+    <div class="modern-applications-body">
+        {% if applications %}
+            <div class="modern-applications-list">
+                {% for application in applications %}
+                <div class="modern-application-item">
+                    <div class="application-main-content">
+                        <div class="application-user-section">
+                            <div class="application-avatar">
+                                <i class="bi bi-person-circle"></i>
+                            </div>
+                            <div class="application-user-info">
+                                <a href="{{ url_for('view_profile', user_id=application.influencer.id) }}" class="application-username">
+                                    {{ application.influencer.username }}
+                                </a>
+                                <div class="application-date">
+                                    <i class="bi bi-clock me-1"></i>{{ application.created_at.strftime('%d.%m.%Y %H:%M') }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% if application.message %}
+                        <div class="application-message">
+                            <i class="bi bi-chat-quote-fill me-2"></i>
+                            <span>{{ application.message[:80] }}{% if application.message|length > 80 %}...{% endif %}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="application-status-section">
+                        {% set status_lower = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                        {% if status_lower == 'pending' %}
+                            <span class="modern-status-badge status-pending">
+                                <i class="bi bi-hourglass-split me-1"></i>Bekliyor
+                            </span>
+                        {% elif 'approved_by_advertiser' in status_lower or 'approved_by_advertis' in status_lower %}
+                            <span class="modern-status-badge status-approved">
+                                <i class="bi bi-check-circle-fill me-1"></i>Onaylandı
+                            </span>
+                        {% elif 'rejected_by_advertiser' in status_lower or 'rejected_by_advertis' in status_lower %}
+                            <span class="modern-status-badge status-rejected">
+                                <i class="bi bi-x-circle-fill me-1"></i>Reddedildi
+                            </span>
+                        {% elif 'approved_by_admin' in status_lower %}
+                            <span class="modern-status-badge status-admin-approved">
+                                <i class="bi bi-shield-check me-1"></i>Admin Onaylı
+                            </span>
+                        {% elif 'rejected_by_admin' in status_lower %}
+                            <span class="modern-status-badge status-rejected">
+                                <i class="bi bi-shield-x me-1"></i>Admin Reddetti
+                            </span>
+                        {% elif status_lower == 'completed' %}
+                            <span class="modern-status-badge status-completed">
+                                <i class="bi bi-flag-fill me-1"></i>Tamamlandı
+                            </span>
+                        {% else %}
+                            <span class="modern-status-badge status-unknown">{{ application.status }}</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="application-actions">
+                        {% set status_lower = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                        {% if status_lower == 'pending' %}
+                            {% set approved_app = applications|selectattr('status', 'equalto', 'approved_by_advertiser')|list|first %}
+                            {% if not approved_app %}
+                                {% for app in applications %}
+                                    {% set app_status_lower = app.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                                    {% if 'approved_by_advertiser' in app_status_lower or 'approved_by_advertis' in app_status_lower %}
+                                        {% set approved_app = app %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                            {% if approved_app %}
+                                <div class="alert-message">
+                                    <i class="bi bi-info-circle-fill"></i>
+                                    <span>Zaten bir başvuru onaylandı</span>
+                                </div>
+                            {% else %}
+                                <form method="POST" action="{{ url_for('advertiser_application_action', application_id=application.id, action='approve') }}" class="d-inline approve-form" data-app-id="{{ application.id }}" data-influencer-stellar="{{ application.stellar_address }}">
+                                    <button type="submit" class="modern-action-btn btn-approve" onclick="return confirm('Bu başvuruyu onaylamak istediğinize emin misiniz? Bu ilan için sadece bir başvuru onaylanabilir.')">
+                                        <i class="bi bi-check-lg"></i>
+                                        <span>Onayla</span>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('advertiser_application_action', application_id=application.id, action='reject') }}" class="d-inline">
+                                    <button type="submit" class="modern-action-btn btn-reject" onclick="return confirm('Bu başvuruyu reddetmek istediğinize emin misiniz?')">
+                                        <i class="bi bi-x-lg"></i>
+                                        <span>Reddet</span>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        {% elif 'approved_by_advertiser' in status_lower or 'approved_by_advertis' in status_lower %}
+                            <div class="success-message">
+                                <i class="bi bi-check-circle-fill"></i>
+                                <span>Başvuru Onaylandı</span>
+                            </div>
+                        {% endif %}
+                        <a href="{{ url_for('view_profile', user_id=application.influencer.id) }}" class="modern-action-btn btn-profile">
+                            <i class="bi bi-person-fill"></i>
+                            <span>Profil</span>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="modern-empty-state">
+                <div class="empty-state-icon">
+                    <i class="bi bi-inbox"></i>
+                </div>
+                <h5>Henüz Başvuru Yok</h5>
+                <p>Bu teklife henüz hiç başvuru yapılmamış. Başvurular geldiğinde burada görüntülenecek.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const { connectWallet, callContract, ScVal } = window.FreighterAuth;
+    let userAddress = null;
+    const CAMPAIGN_ID = "{{ ad_offer.blockchain_campaign_id or ad_offer.id }}";
+    
+    // Sayfa yüklendiğinde wallet'ı kontrol et
+    async function checkWallet() {
+        const res = await connectWallet();
+        if (res.success) {
+            userAddress = res.publicKey;
+            console.log('Wallet bağlı:', userAddress);
+        } else {
+            console.warn('Wallet bağlanamadı');
+        }
+    }
+    
+    checkWallet();
+    
+    // Tüm onaylama formlarını yakala
+    document.querySelectorAll('.approve-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!userAddress) {
+                alert('Lütfen önce Freighter wallet\'ınızı bağlayın!');
+                window.open('https://www.freighter.app/', '_blank');
+                return;
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> İşleniyor...';
+            
+            // Influencer'ın başvuru yaparken kullandığı gerçek Stellar adresi
+            const influencerAddress = this.dataset.influencerStellar;
+            
+            if (!influencerAddress) {
+                alert('Influencer henüz Stellar wallet adresi ile başvuru yapmamış. Lütfen influencer\'a blockchain ile başvuru yapmasını söyleyin.');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+                return;
+            }
+            
+            try {
+                // Influencer'ı ata (blockchain)
+                const args = [
+                    ScVal.u64(CAMPAIGN_ID),
+                    ScVal.Address(influencerAddress)
+                ];
+                
+                const result = await callContract("assign_influencer", args, userAddress);
+                console.log("Influencer atama blockchain hash:", result.hash);
+                
+                // Başarılı olursa formu normal şekilde submit et
+                submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı!';
+                this.submit();
+                
+            } catch (error) {
+                console.error('Blockchain hatası:', error);
+                const confirmMsg = 'Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?';
+                if (confirm(confirmMsg)) {
+                    this.submit();
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+

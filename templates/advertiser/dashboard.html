@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Tekliflerim{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 fade-in-up">
+    <h2 class="fw-bold"><i class="bi bi-briefcase-fill"></i> Tekliflerim</h2>
+    <a href="{{ url_for('create_ad_offer') }}" class="btn btn-primary btn-lg">
+        <i class="bi bi-plus-circle"></i> Yeni Teklif Oluştur
+    </a>
+</div>
+
+<div class="card fade-in-up">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0"><i class="bi bi-list-ul"></i> Oluşturduğum Teklifler</h5>
+    </div>
+    <div class="card-body">
+        {% if ad_offers %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Başlık</th>
+                        <th>Ödül</th>
+                        <th>İstenenler</th>
+                        <th>Durum</th>
+                        <th>Başvuru Sayısı</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for offer in ad_offers %}
+                    <tr>
+                        <td><strong>{{ offer.title }}</strong></td>
+                        <td>
+                            {% if offer.reward >= 1000 %}
+                                {{ (offer.reward / 1000)|int }} bin TL
+                            {% else %}
+                                {{ offer.reward|int }} TL
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if offer.required_likes > 0 %}
+                                <span class="badge bg-danger text-white">
+                                    <i class="bi bi-heart-fill me-1"></i>
+                                    {% if offer.required_likes >= 1000 %}
+                                        {{ (offer.required_likes / 1000)|int }} bin
+                                    {% else %}
+                                        {{ offer.required_likes }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                            {% if offer.required_views > 0 %}
+                                <span class="badge bg-info text-white">
+                                    <i class="bi bi-eye-fill me-1"></i>
+                                    {% if offer.required_views >= 1000 %}
+                                        {{ (offer.required_views / 1000)|int }} bin
+                                    {% else %}
+                                        {{ offer.required_views }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                            {% if offer.required_comments > 0 %}
+                                <span class="badge bg-success text-white">
+                                    <i class="bi bi-chat-fill me-1"></i>
+                                    {% if offer.required_comments >= 1000 %}
+                                        {{ (offer.required_comments / 1000)|int }} bin
+                                    {% else %}
+                                        {{ offer.required_comments }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                            {% if offer.required_shares > 0 %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-arrow-repeat me-1"></i>
+                                    {% if offer.required_shares >= 1000 %}
+                                        {{ (offer.required_shares / 1000)|int }} bin
+                                    {% else %}
+                                        {{ offer.required_shares }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if offer.status == 'active' %}
+                                <span class="badge bg-success text-white">Aktif</span>
+                            {% elif offer.status == 'closed' %}
+                                <span class="badge bg-secondary">Kapalı</span>
+                            {% else %}
+                                <span class="badge bg-primary">Tamamlandı</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ offer.applications.count() }}</span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('advertiser_offer_detail', offer_id=offer.id) }}" class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i> Detay
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p class="mb-0">Henüz reklam teklifi oluşturmadınız. İlk teklifinizi oluşturmak için yukarıdaki butona tıklayın.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}{{ user.username }} - Profil{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card fade-in-up">
+            <div class="profile-header">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3 class="mb-2 text-white">
+                            <i class="bi bi-person-circle me-2"></i>{{ user.username }}
+                        </h3>
+                        <p class="text-white-50 mb-0">{{ user.email }}</p>
+                        {% if user.is_admin() %}
+                        <span class="badge bg-danger mt-2">Admin</span>
+                        {% endif %}
+                    </div>
+                    {% if current_user.id == user.id %}
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('edit_profile') }}" class="btn btn-light btn-sm">
+                            <i class="bi bi-pencil"></i> Düzenle
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">
+                            <i class="bi bi-box-arrow-right"></i> Çıkış Yap
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if profile %}
+            <div class="profile-info">
+                {% if profile.bio %}
+                <div class="profile-info-item" style="grid-column: 1 / -1;">
+                    <div class="bio-section">
+                        <h5><i class="bi bi-file-text me-2"></i>Biyografi</h5>
+                        <p>{{ profile.bio }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if profile.instagram_link or profile.youtube_link or profile.tiktok_link or profile.twitter_link %}
+                <div class="profile-info-item" style="grid-column: 1 / -1;">
+                    <div class="mb-3">
+                        <h5 class="mb-3"><i class="bi bi-link-45deg me-2"></i>Sosyal Medya Linkleri</h5>
+                        <div class="social-links-grid">
+                            {% if profile.instagram_link %}
+                            <a href="{{ profile.instagram_link }}" target="_blank" class="social-link-btn">
+                                <i class="bi bi-instagram"></i>
+                                <span>Instagram</span>
+                            </a>
+                            {% endif %}
+                            {% if profile.youtube_link %}
+                            <a href="{{ profile.youtube_link }}" target="_blank" class="social-link-btn">
+                                <i class="bi bi-youtube"></i>
+                                <span>YouTube</span>
+                            </a>
+                            {% endif %}
+                            {% if profile.tiktok_link %}
+                            <a href="{{ profile.tiktok_link }}" target="_blank" class="social-link-btn">
+                                <i class="bi bi-tiktok"></i>
+                                <span>TikTok</span>
+                            </a>
+                            {% endif %}
+                            {% if profile.twitter_link %}
+                            <a href="{{ profile.twitter_link }}" target="_blank" class="social-link-btn">
+                                <i class="bi bi-twitter"></i>
+                                <span>Twitter</span>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if profile.other_social_media %}
+                <div class="profile-info-item" style="grid-column: 1 / -1;">
+                    <div class="bio-section">
+                        <h5><i class="bi bi-share me-2"></i>Diğer Sosyal Medya</h5>
+                        <p>{{ profile.other_social_media }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <p class="mb-2">Profil henüz oluşturulmamış.</p>
+                    {% if current_user.id == user.id %}
+                        <a href="{{ url_for('edit_profile') }}" class="btn btn-primary">Profil Oluştur</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if current_user.id == user.id %}
+    <!-- Kullanıcının Kendi Profili - Teklifler ve Başvurular -->
+    {% if ad_offers %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card fade-in-up">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-briefcase me-2"></i>Oluşturduğum Reklam Teklifleri</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Başlık</th>
+                                    <th>Ödül</th>
+                                    <th>Durum</th>
+                                    <th>Başvuru Sayısı</th>
+                                    <th>İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for offer in ad_offers %}
+                                <tr>
+                                    <td><strong>{{ offer.title }}</strong></td>
+                                    <td>{{ offer.reward }} TL</td>
+                                    <td>
+                                        {% if offer.status == 'active' %}
+                                            <span class="badge bg-success">Aktif</span>
+                                        {% elif offer.status == 'closed' %}
+                                            <span class="badge bg-secondary">Kapalı</span>
+                                        {% else %}
+                                            <span class="badge bg-primary">Tamamlandı</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ offer.applications.count() }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('advertiser_offer_detail', offer_id=offer.id) }}" class="btn btn-sm btn-info">
+                                            <i class="bi bi-eye"></i> Detay
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if applications_with_agreement %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card fade-in-up">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-star me-2"></i>Yaptığım Başvurular</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Teklif Başlığı</th>
+                                    <th>Ödül</th>
+                                    <th>Durum</th>
+                                    <th>Başvuru Tarihi</th>
+                                    <th>İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in applications_with_agreement %}
+                                {% set application = item.application %}
+                                <tr>
+                                    <td><strong>{{ application.ad_offer.title }}</strong></td>
+                                    <td>{{ application.ad_offer.reward }} TL</td>
+                                    <td>
+                                        {% set status_lower = application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                                        {% if status_lower == 'pending' %}
+                                            <span class="badge bg-warning">Onay Bekleniyor</span>
+                                        {% elif 'approved_by_advertiser' in status_lower or 'approved_by_advertis' in status_lower %}
+                                            <span class="badge bg-info">Reklamveren Onayladı</span>
+                                        {% elif 'approved_by_admin' in status_lower %}
+                                            {% if item.agreement and item.agreement.completed_by_influencer %}
+                                                <span class="badge bg-primary">Tamamlandı - Admin Onayı Bekleniyor</span>
+                                            {% else %}
+                                                <span class="badge bg-success">Onaylandı - Devam Ediyor</span>
+                                            {% endif %}
+                                        {% elif 'rejected_by_advertiser' in status_lower or 'rejected_by_advertis' in status_lower %}
+                                            <span class="badge bg-danger">Reklamveren Reddetti</span>
+                                        {% elif 'rejected_by_admin' in status_lower %}
+                                            <span class="badge bg-danger">Admin Reddetti</span>
+                                        {% elif status_lower == 'completed' %}
+                                            <span class="badge bg-success">Başarıyla Tamamlandı</span>
+                                        {% elif 'cancelled_by_admin' in status_lower %}
+                                            <span class="badge bg-danger">Admin Tarafından İptal Edildi</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Bilinmeyen Durum: {{ application.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ application.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                    <td>
+                                        {% if item.agreement and item.agreement.completed_by_influencer %}
+                                        <span class="text-muted small">
+                                            <i class="bi bi-clock"></i> Admin onayı bekleniyor
+                                        </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}
+
+{% endblock %}

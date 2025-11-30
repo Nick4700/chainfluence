@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Paneli{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/freighter-auth.js') }}"></script>
+<h2 class="mb-4 fw-bold fade-in-up"><i class="bi bi-shield-check"></i> Admin Paneli</h2>
+
+<!-- Tamamlanan İşler - Hızlı Karar -->
+{% if completed_agreements %}
+<div class="card fade-in-up mb-4">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-check-circle me-2"></i>Tamamlanan İşler - Kontrol ve Onay
+            <small class="d-block mt-1" style="font-size: 0.85rem; opacity: 0.9;">
+                Influencer tarafından teslim edilmiş işler - Gerçek hayatta kontrol edip onaylayın veya reddedin
+            </small>
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Influencer</th>
+                        <th>Reklamveren</th>
+                        <th>Teklif Başlığı</th>
+                        <th>Ödül</th>
+                        <th>Tamamlanma Tarihi</th>
+                        <th>Hızlı Karar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in completed_agreements %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.influencer.id) }}" class="text-decoration-none">
+                                <strong>{{ item.influencer.username }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.advertiser.id) }}" class="text-decoration-none">
+                                <strong>{{ item.advertiser.username }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ item.ad_offer.title }}</td>
+                        <td><strong class="text-success">{{ item.ad_offer.reward }} TL</strong></td>
+                        <td>
+                            {% if item.agreement.completed_at %}
+                                {{ item.agreement.completed_at.strftime('%d.%m.%Y %H:%M') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-info" data-popup-open="completedDetailModal{{ item.agreement.id }}">
+                                <i class="bi bi-eye"></i> Detay & Karar Ver
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Tamamlanan İşler Detay Popup'ları -->
+{% for item in completed_agreements %}
+<div class="custom-popup" id="completedDetailModal{{ item.agreement.id }}">
+    <div class="custom-popup-overlay"></div>
+    <div class="custom-popup-content large">
+        <div class="custom-popup-header">
+            <h5><i class="bi bi-check-circle"></i> Tamamlanan İş Detayları</h5>
+            <button type="button" class="custom-popup-close" data-popup-close="completedDetailModal{{ item.agreement.id }}">&times;</button>
+        </div>
+        <div class="custom-popup-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <h6>Influencer</h6>
+                        <p><strong>Kullanıcı Adı:</strong> {{ item.influencer.username }}</p>
+                        <p><strong>E-posta:</strong> {{ item.influencer.email }}</p>
+                        <a href="{{ url_for('view_profile', user_id=item.influencer.id) }}" class="btn btn-sm btn-info">
+                            <i class="bi bi-person"></i> Profili Görüntüle
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Reklamveren</h6>
+                        <p><strong>Kullanıcı Adı:</strong> {{ item.advertiser.username }}</p>
+                        <p><strong>E-posta:</strong> {{ item.advertiser.email }}</p>
+                        <a href="{{ url_for('view_profile', user_id=item.advertiser.id) }}" class="btn btn-sm btn-info">
+                            <i class="bi bi-person"></i> Profili Görüntüle
+                        </a>
+                    </div>
+                </div>
+                <hr>
+                <h6>Reklam Teklifi</h6>
+                <p><strong>Başlık:</strong> {{ item.ad_offer.title }}</p>
+                <p><strong>Açıklama:</strong> {{ item.ad_offer.description }}</p>
+                <p><strong>Ödül:</strong> <span class="text-success">{{ item.ad_offer.reward }} TL</span></p>
+                <hr>
+                <h6 class="text-primary"><i class="bi bi-file-earmark-text"></i> Influencer'ın Teslim Ettiği Kanıt/Açıklama</h6>
+                {% if item.agreement.completion_proof %}
+                    <div class="alert alert-light border">
+                        <p class="mb-0" style="white-space: pre-wrap;">{{ item.agreement.completion_proof }}</p>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> Influencer kanıt veya açıklama eklememiş.
+                    </div>
+                {% endif %}
+                <hr>
+                <p><strong>Tamamlanma Tarihi:</strong> 
+                    {% if item.agreement.completed_at %}
+                        {{ item.agreement.completed_at.strftime('%d.%m.%Y %H:%M') }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </p>
+        </div>
+        <div class="custom-popup-footer">
+            <form method="POST" action="{{ url_for('admin_verify_completed', agreement_id=item.agreement.id) }}" class="d-inline admin-reject-form" data-campaign-id="{{ item.ad_offer.blockchain_campaign_id or item.ad_offer.id }}">
+                <input type="hidden" name="action" value="reject">
+                <button type="submit" class="btn btn-danger" onclick="return confirm('İş tamamlanmasını reddediyor musunuz? Influencer tekrar teslim edebilecektir.')">
+                    <i class="bi bi-x-circle"></i> Reddet
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('admin_verify_completed', agreement_id=item.agreement.id) }}" class="d-inline admin-approve-form" data-campaign-id="{{ item.ad_offer.blockchain_campaign_id or item.ad_offer.id }}">
+                <input type="hidden" name="action" value="approve">
+                <button type="submit" class="btn btn-success" onclick="return confirm('İşi başarıyla tamamlandı olarak onaylıyor musunuz?')">
+                    <i class="bi bi-check-circle"></i> Onayla
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+
+<!-- Onay Bekleyen Anlaşmalar -->
+<div class="card fade-in-up">
+    <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-clock me-2"></i>Onay Bekleyen Anlaşmalar
+            <small class="d-block mt-1" style="font-size: 0.85rem; opacity: 0.9;">
+                Reklamveren tarafından onaylanmış anlaşmalar - Influencer'ın işi yapabilmesi için admin onayı gerekiyor
+            </small>
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if pending_agreements %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Influencer</th>
+                        <th>Reklamveren</th>
+                        <th>Teklif Başlığı</th>
+                        <th>Ödül</th>
+                        <th>Başvuru Tarihi</th>
+                        <th>Durum</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in pending_agreements %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.influencer.id) }}" class="text-decoration-none">
+                                <strong>{{ item.influencer.username }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.advertiser.id) }}" class="text-decoration-none">
+                                <strong>{{ item.advertiser.username }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ item.ad_offer.title }}</td>
+                        <td><strong class="text-success">{{ item.ad_offer.reward }} TL</strong></td>
+                        <td>{{ item.application.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                        <td>
+                            {% if item.agreement.admin_approved %}
+                                <span class="badge bg-success">Onaylandı</span>
+                            {% elif item.agreement.admin_rejected %}
+                                <span class="badge bg-danger">Reddedildi</span>
+                            {% else %}
+                                <span class="badge bg-warning">Bekliyor</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-info" data-popup-open="detailModal{{ item.agreement.id }}">
+                                <i class="bi bi-eye"></i> Detay
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Detay Popup'ları -->
+        {% for item in pending_agreements %}
+        <div class="custom-popup" id="detailModal{{ item.agreement.id }}">
+            <div class="custom-popup-overlay"></div>
+            <div class="custom-popup-content large">
+                <div class="custom-popup-header" style="background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-light) 100%);">
+                    <h5>Anlaşma Detayları</h5>
+                    <button type="button" class="custom-popup-close" data-popup-close="detailModal{{ item.agreement.id }}">&times;</button>
+                </div>
+                <div class="custom-popup-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <h6>Influencer</h6>
+                                <p><strong>Kullanıcı Adı:</strong> {{ item.influencer.username }}</p>
+                                <p><strong>E-posta:</strong> {{ item.influencer.email }}</p>
+                                <a href="{{ url_for('view_profile', user_id=item.influencer.id) }}" class="btn btn-sm btn-info">
+                                    <i class="bi bi-person"></i> Profili Görüntüle
+                                </a>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Reklamveren</h6>
+                                <p><strong>Kullanıcı Adı:</strong> {{ item.advertiser.username }}</p>
+                                <p><strong>E-posta:</strong> {{ item.advertiser.email }}</p>
+                                <a href="{{ url_for('view_profile', user_id=item.advertiser.id) }}" class="btn btn-sm btn-info">
+                                    <i class="bi bi-person"></i> Profili Görüntüle
+                                </a>
+                            </div>
+                        </div>
+                        <hr>
+                        <h6>Reklam Teklifi</h6>
+                        <p><strong>Başlık:</strong> {{ item.ad_offer.title }}</p>
+                        <p><strong>Açıklama:</strong> {{ item.ad_offer.description }}</p>
+                        <p><strong>Ödül:</strong> <span class="text-success">{{ item.ad_offer.reward }} TL</span></p>
+                        <div class="mb-2">
+                            <strong>İstenen Metrikler:</strong>
+                            {% if item.ad_offer.required_likes > 0 %}
+                                <span class="badge bg-danger">{{ item.ad_offer.required_likes }} Like</span>
+                            {% endif %}
+                            {% if item.ad_offer.required_views > 0 %}
+                                <span class="badge bg-info">{{ item.ad_offer.required_views }} Görüntülenme</span>
+                            {% endif %}
+                            {% if item.ad_offer.required_comments > 0 %}
+                                <span class="badge bg-success">{{ item.ad_offer.required_comments }} Yorum</span>
+                            {% endif %}
+                            {% if item.ad_offer.required_shares > 0 %}
+                                <span class="badge bg-warning text-dark">{{ item.ad_offer.required_shares }} Paylaşım</span>
+                            {% endif %}
+                        </div>
+                        <hr>
+                        <div class="alert alert-info">
+                            <strong><i class="bi bi-info-circle"></i> Admin Kontrolü:</strong>
+                            <p class="mb-0 mt-2">Reklamveren bu anlaşmayı onayladı. Influencer'ın işi gerçekleştirebilmesi için anlaşmayı onaylamanız gerekiyor. Onayladıktan sonra influencer işi yapacak ve "Görevi Teslim Et" butonuna basacak. O zaman siz final kontrolünü yapıp onaylayacaksınız.</p>
+                        </div>
+                        <hr>
+                        {% if item.application.message %}
+                        <h6>Influencer Mesajı</h6>
+                        <p>{{ item.application.message }}</p>
+                        <hr>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('admin_agreement_action', agreement_id=item.agreement.id) }}">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="admin_approved" id="admin_approved{{ item.agreement.id }}" value="y">
+                                    <label class="form-check-label" for="admin_approved{{ item.agreement.id }}">
+                                        Anlaşmayı Onayla
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="admin_rejected" id="admin_rejected{{ item.agreement.id }}" value="y">
+                                    <label class="form-check-label" for="admin_rejected{{ item.agreement.id }}">
+                                        Anlaşmayı Reddet
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="admin_notes{{ item.agreement.id }}" class="form-label">Notlar (Opsiyonel)</label>
+                                <textarea class="form-control" name="admin_notes" id="admin_notes{{ item.agreement.id }}" rows="3"></textarea>
+                            </div>
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-secondary" data-popup-close="detailModal{{ item.agreement.id }}">İptal</button>
+                                <button type="submit" class="btn btn-primary">Kaydet</button>
+                            </div>
+                        </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="alert alert-info">
+            <p class="mb-0">Onay bekleyen anlaşma bulunmamaktadır.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Tüm İşler - İptal Etme -->
+<div class="card fade-in-up mt-4">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">
+            <i class="bi bi-list-ul me-2"></i>Tüm İşler
+            <small class="d-block mt-1" style="font-size: 0.85rem; opacity: 0.9;">
+                Herhangi bir aşamada işi iptal edebilirsiniz (Tamamlanmış işler hariç)
+            </small>
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if all_agreements %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Influencer</th>
+                        <th>Reklamveren</th>
+                        <th>Teklif Başlığı</th>
+                        <th>Ödül</th>
+                        <th>Durum</th>
+                        <th>İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in all_agreements %}
+                    {% set status_lower = item.application.status|lower|replace('ı', 'i')|replace('ğ', 'g')|replace('ü', 'u')|replace('ş', 's')|replace('ö', 'o')|replace('ç', 'c') %}
+                    {% if 'cancelled_by_admin' not in status_lower and item.application.status != 'completed' %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.influencer.id) }}" class="text-decoration-none">
+                                <strong>{{ item.influencer.username }}</strong>
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('view_profile', user_id=item.advertiser.id) }}" class="text-decoration-none">
+                                <strong>{{ item.advertiser.username }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ item.ad_offer.title }}</td>
+                        <td><strong class="text-success">{{ item.ad_offer.reward }} TL</strong></td>
+                        <td>
+                            {% if status_lower == 'pending' %}
+                                <span class="badge bg-warning">Bekliyor</span>
+                            {% elif 'approved_by_advertiser' in status_lower or 'approved_by_advertis' in status_lower %}
+                                <span class="badge bg-info">Reklamveren Onayladı</span>
+                            {% elif 'approved_by_admin' in status_lower %}
+                                <span class="badge bg-success">Admin Onayladı</span>
+                            {% elif 'rejected_by_advertiser' in status_lower or 'rejected_by_advertis' in status_lower %}
+                                <span class="badge bg-danger">Reklamveren Reddetti</span>
+                            {% elif 'rejected_by_admin' in status_lower %}
+                                <span class="badge bg-danger">Admin Reddetti</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ item.application.status }}</span>
+                            {% endif %}
+                            {% if item.agreement.completed_by_influencer %}
+                                <span class="badge bg-primary ms-1">Teslim Edildi</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_cancel_agreement', agreement_id=item.agreement.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Bu işi iptal etmek istediğinize emin misiniz? Bu işlem geri alınamaz.')">
+                                    <i class="bi bi-x-circle"></i> İptal Et
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <p class="mb-0">Henüz anlaşma bulunmamaktadır.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    const { connectWallet, callContract, ScVal } = window.FreighterAuth;
+    let userAddress = null;
+    
+    // Sayfa yüklendiğinde wallet'ı kontrol et
+    async function checkWallet() {
+        const res = await connectWallet();
+        if (res.success) {
+            userAddress = res.publicKey;
+            console.log('Admin Wallet bağlı:', userAddress);
+        } else {
+            console.warn('Wallet bağlanamadı');
+        }
+    }
+    
+    checkWallet();
+    
+    // Admin onaylama formları
+    document.querySelectorAll('.admin-approve-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!userAddress) {
+                alert('Lütfen önce Freighter wallet\'ınızı bağlayın!');
+                window.open('https://www.freighter.app/', '_blank');
+                return;
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> İşleniyor...';
+            
+            const campaignId = this.dataset.campaignId;
+            
+            try {
+                // İşi onayla ve öde (blockchain)
+                const args = [ScVal.u64(campaignId)];
+                
+                const result = await callContract("approve_work", args, userAddress);
+                console.log("İş onaylama blockchain hash:", result.hash);
+                
+                // Başarılı olursa formu normal şekilde submit et
+                submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı!';
+                this.submit();
+                
+            } catch (error) {
+                console.error('Blockchain hatası:', error);
+                const confirmMsg = 'Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?';
+                if (confirm(confirmMsg)) {
+                    this.submit();
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+        });
+    });
+    
+    // Admin reddetme formları
+    document.querySelectorAll('.admin-reject-form').forEach(form => {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!userAddress) {
+                alert('Lütfen önce Freighter wallet\'ınızı bağlayın!');
+                window.open('https://www.freighter.app/', '_blank');
+                return;
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> İşleniyor...';
+            
+            const campaignId = this.dataset.campaignId;
+            
+            try {
+                // İşi reddet ve iade et (blockchain)
+                const args = [ScVal.u64(campaignId)];
+                
+                const result = await callContract("refund_campaign", args, userAddress);
+                console.log("İade blockchain hash:", result.hash);
+                
+                // Başarılı olursa formu normal şekilde submit et
+                submitBtn.innerHTML = '<i class="bi bi-check"></i> Blockchain başarılı!';
+                this.submit();
+                
+            } catch (error) {
+                console.error('Blockchain hatası:', error);
+                const confirmMsg = 'Blockchain işlemi başarısız: ' + error.message + '\n\nYine de devam etmek ister misiniz?';
+                if (confirm(confirmMsg)) {
+                    this.submit();
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
